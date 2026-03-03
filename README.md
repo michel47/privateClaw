@@ -38,9 +38,19 @@ cd privateClaw
 # Install Python dependencies
 pip3 install -r requirements.txt
 
+# Install Security Policies (Mandatory for safe collaboration)
+mkdir -p ~/.gemini/policies/
+cp -p policies/privateclaw-safety.toml ~/.gemini/policies/
+
 # Start the PSGI proxy
-plackup privateClaw.psgi
+plackup src/privateClaw.psgi
 ```
+
+## 🛡️ Security Policy
+
+To ensure strict adherence to the **BlockSmith Doctrine** (as defined in `CONSTITUTION.md`), this project includes a Gemini CLI policy file. This prevents accidental data destruction (e.g., prohibiting `rm` and `git add .`) and ensures that all commits are made with human oversight.
+
+It is highly recommended to copy these policies to your global Gemini configuration as shown in the installation steps above.
 
 ## 🧪 Testing
 

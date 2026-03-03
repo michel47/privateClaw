@@ -1,0 +1,57 @@
+# PrivateClaw Safety Policy - BlockSmith Doctrine
+# Tier: Workspace (Base Priority 3)
+
+# 1. GIT MANDATES: No autonomous commits or folder staging
+[[rule]]
+toolName = "run_shell_command"
+commandPrefix = ["git commit", "git push"]
+decision = "ask_user"
+priority = 900
+deny_message = "CONSTITUTION.md: Never perform a git commit or push autonomously."
+
+[[rule]]
+toolName = "run_shell_command"
+commandRegex = 'git add (\.|\w+/)'
+decision = "deny"
+priority = 900
+deny_message = "CONSTITUTION.md: Folder staging (git add .) is forbidden. Add files individually."
+
+# 2. FILE INTEGRITY: No 'rm', use backup/rcs instead
+[[rule]]
+toolName = "run_shell_command"
+commandPrefix = "rm"
+decision = "deny"
+priority = 950
+deny_message = "CONSTITUTION.md: The 'rm' command is forbidden. Use 'backup.pl -f' or verified tools."
+
+[[rule]]
+toolName = "run_shell_command"
+argsPattern = '\.(asc|key|der|pem)$'
+decision = "ask_user"
+priority = 960
+deny_message = "CONSTITUTION.md: Cryptographic material requires explicit human confirmation for any operation."
+
+# 3. RCS TOOLS: Allow for intermediate versioning
+[[rule]]
+toolName = "run_shell_command"
+commandPrefix = ["ci", "co", "rcs", "rcsdiff", "diff3", "merge", "rcslog"]
+decision = "allow"
+priority = 800
+
+# 4. READ-ONLY & SAFE TOOLS: Always allowed
+[[rule]]
+toolName = ["read_file", "glob", "grep_search", "list_directory"]
+decision = "allow"
+priority = 100
+
+[[rule]]
+toolName = "run_shell_command"
+commandPrefix = ["ls", "cat", "echo", "pwd", "which", "locate", "find -L", "git status", "git diff"]
+decision = "allow"
+priority = 100
+
+# 5. CODE MODIFICATION: Allow with standard priority
+[[rule]]
+toolName = ["replace", "write_file"]
+decision = "allow"
+priority = 500
