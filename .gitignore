@@ -1,0 +1,28 @@
+# Backups and temporary files
+*~
+*~1
+*,v
+*.bak
+*.old
+*.tmp
+
+# Logs and transient data
+*.log
+*.lof
+pii_identification_results.csv
+
+# Environment and sensitive files
+.env
+oauth_creds.json
+google_accounts.json
+
+# Python/Environment
+__pycache__/
+*.pyc
+venv/
+.venv/
+.pytest_cache/
+
+# OS specific
+.DS_Store
+Thumbs.db

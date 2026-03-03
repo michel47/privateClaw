@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Article</title>
+    <!-- Include marked.js for Markdown rendering -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <style>
+        body { font-family: sans-serif; line-height: 1.6; margin: 20px; }
+        h1, h2, h3 { color: #333; }
+        pre { background-color: #f4f4f4; padding: 10px; border-radius: 5px; overflow-x: auto; }
+        code { font-family: monospace; }
+        a { color: #007bff; text-decoration: none; }
+        a:hover { text-decoration: underline; }
+        /* Style for internal links to other MD files to make them look clickable */
+        a[href$=".md"] { color: #0056b3; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <div id="article-content">
+        <p>Loading article...</p>
+    </div>
+
+    <script>
+        async function fetchAndRenderArticle() {
+            const markdownUrl = 'https://raw.githubusercontent.com/blocksmith-guild/openBot/refs/heads/master/article.md';
+            const baseUrl = 'https://raw.githubusercontent.com/blocksmith-guild/openBot/refs/heads/master/'; // Base for relative links
+
+            try {
+                const response = await fetch(markdownUrl);
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                let markdownContent = await response.text();
+
+                // Process links within the markdown content before rendering
+                // This regex attempts to find markdown links like [text](url) or [text][reference]
+                // and adjust them to be absolute or open in new tabs.
+
+                // A more robust way is to process links after they are rendered into HTML DOM.
+                // We will render first, then process the links in the DOM.
+
+                marked.parse(markdownContent, {
+                    // Options for marked.js can be configured here if needed
+                }, (err, html) => {
+                    if (err) {
+                        throw err;
+                    }
+                    document.getElementById('article-content').innerHTML = html;
+
+                    // Process the rendered HTML to ensure links are correct and styled
+                    document.getElementById('article-content').querySelectorAll('a').forEach(link => {
+                        const href = link.getAttribute('href');
+                        if (href) {
+                            if (href.startsWith('./') && href.endsWith('.md')) {
+                                // Relative link to another .md file in the repo
+                                link.setAttribute('href', baseUrl + href.substring(2));
+                                link.target = '_blank'; // Open in new tab
+                            } else if (!href.startsWith('http://') && !href.startsWith('https://') && !href.startsWith('#')) {
+                                // Other relative links, make them absolute to the repo base
+                                link.setAttribute('href', baseUrl + href);
+                                link.target = '_blank'; // Open in new tab
+                            }
+                        }
+                    });
+                });
+
+            } catch (error) {
+                console.error("Error fetching or rendering article:", error);
+                document.getElementById('article-content').innerHTML = `<p>Error loading article: ${error.message}</p>`;
+            }
+        }
+
+        fetchAndRenderArticle();
+    </script>
+</body>
+</html>

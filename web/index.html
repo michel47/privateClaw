@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>privateClaw | Sovereign Privacy Substrate</title>
+    <style>
+        :root { --bg: #050505; --panel: #111; --cyan: #00ffcc; --blue: #00a3ff; --green: #00ff66; --text: #e0e0e0; }
+        body { background: var(--bg); color: var(--text); font-family: sans-serif; display: flex; flex-direction: column; align-items: center; margin: 0; }
+        header { padding: 2rem; text-align: center; border-bottom: 1px solid #333; width: 100%; box-sizing: border-box; }
+        h1 { color: var(--cyan); letter-spacing: 4px; margin: 0; }
+        main { width: 95%; max-width: 1200px; padding: 2rem; box-sizing: border-box; }
+        .panel { background: var(--panel); border: 1px solid #222; padding: 1.5rem; border-radius: 8px; margin-bottom: 1rem; box-sizing: border-box; }
+        textarea { width: 100%; height: 80px; background: #000; border: 1px solid #333; color: var(--cyan); padding: 1rem; font-size: 1.1rem; box-sizing: border-box; outline: none; }
+        .results-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1rem; margin-top: 1rem; }
+        .res-panel { background: var(--panel); border: 1px solid #222; padding: 1rem; border-radius: 8px; min-height: 250px; }
+        .content { font-family: monospace; line-height: 1.6; white-space: pre-wrap; font-size: 0.9rem; word-break: break-all; }
+        .shadow-text { color: var(--blue); }
+        .decoy-text { color: #f08080; }
+        .rehydrate-text { color: var(--green); }
+        button { background: transparent; border: 1px solid var(--cyan); color: var(--cyan); padding: 0.6rem 1.5rem; cursor: pointer; text-transform: uppercase; }
+        button:hover { background: var(--cyan); color: #000; }
+        h3 { margin-top: 0; font-size: 0.75rem; color: #666; text-transform: uppercase; border-bottom: 1px solid #222; padding-bottom: 5px; }
+    </style>
+</head>
+<body>
+    <header><h1>🛡️ privateClaw</h1></header>
+    <main>
+        <div class="panel">
+            <textarea id="inputBox" placeholder="Type your secret sentence here..."></textarea>
+            <div style="text-align: right; margin-top: 15px;">
+                <button onclick="applyShield()">Apply Shield</button>
+                <button id="reBtn" style="display:none; border-color: var(--green); color: var(--green);" onclick="rehydrate()">Re-hydrate</button>
+            </div>
+        </div>
+        <div class="results-grid">
+            <div class="res-panel"><h3>Cloud View (Shadow)</h3><div id="shadowOut" class="content shadow-text"></div></div>
+            <div class="res-panel"><h3>Mirage View (Decoy)</h3><div id="decoyOut" class="content decoy-text"></div></div>
+            <div class="res-panel"><h3>Edge View (Refocused)</h3><div id="reOut" class="content rehydrate-text"></div></div>
+        </div>
+    </main>
+
+    <script>
+        let sessionData = {};
+
+        async function sha256(message) {
+            const msgUint8 = new TextEncoder().encode(message);
+            const hashBuffer = await crypto.subtle.digest('SHA-256', msgUint8);
+            return new Uint8Array(hashBuffer);
+        }
+
+        async function getVector(word) {
+            const dims = 128;
+            const hash = await sha256(word.toLowerCase());
+            let v = new Array(dims).fill(0);
+            for(let i=0; i<5; i++) {
+                // Big-Endian 16-bit match for Perl 'n*'
+                let idx = (hash[i*2] << 8 | hash[i*2+1]) % dims;
+                v[idx] += 1.0;
+            }
+            let mag = Math.sqrt(v.reduce((sum, val) => sum + val*val, 0));
+            return v.map(x => x / mag);
+        }
+
+        async function applyShield() {
+            const input = document.getElementById('inputBox').value;
+            const shadowDiv = document.getElementById('shadowOut');
+            shadowDiv.innerText = "Encoding...";
+            
+            const response = await fetch('/api/shield', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ content: input })
+            });
+            sessionData = await response.json();
+            shadowDiv.innerText = sessionData.shadow;
+            document.getElementById('decoyOut').innerText = sessionData.decoy;
+            document.getElementById('reOut').innerText = "";
+            document.getElementById('reBtn').style.display = 'inline-block';
+        }
+
+        async function rehydrate() {
+            const out = document.getElementById('reOut');
+            out.innerText = "Reconstructing...";
+            
+            let tokens = sessionData.shadow.split(/(\[[\w-]+-\w+\])/);
+            let result = "";
+
+            for(let t of tokens) {
+                let match = t.match(/\[([\w-]+)-(\w+)\]/);
+                if(match) {
+                    const label = match[1];
+                    const uid = match[2];
+                    const ent = sessionData.entities[uid];
+                    const vBasis = await getVector(label);
+                    let vRec = vBasis.map((b, i) => b + ent.residual[i]);
+                    
+                    let bestWord = "???";
+                    let minDist = 999;
+                    for(let word of sessionData.manifold) {
+                        const vWord = await getVector(word);
+                        let dist = Math.sqrt(vRec.reduce((s, x, i) => s + Math.pow(x - vWord[i], 2), 0));
+                        if(dist < minDist) { minDist = dist; bestWord = word; }
+                    }
+                    result += bestWord;
+                } else {
+                    result += t;
+                }
+            }
+            out.innerText = result;
+        }
+    </script>
+</body>
+</html>

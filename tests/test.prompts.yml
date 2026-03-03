@@ -1,0 +1,58 @@
+# Test Suite for ZKAT-AI Anonymizer Proxy
+# Target: Preserve prompt utility for AI while enabling reversible de-anonymization.
+
+tests:
+  - name: "Executive Identity Test"
+    description: "Tests the [PERSON] archetype using the BlockSmith CEO identity."
+    prompt: "Write a short bio for Michel Combes, the CEO of BlockSmith, emphasizing his focus on digital dignity."
+    expected_anonymization:
+      - original: "Michel Combes"
+        archetype: "PERSON"
+        decoy: "James Smith" # Index token/High-fidelity decoy
+      - original: "BlockSmith"
+        archetype: "ORGANIZATION"
+        decoy: "SecureCorp"
+    validation_logic: "Does the AI response mentions 'James Smith' and 'SecureCorp' while maintaining the professional tone? Proxy should swap back to 'Michel Combes' and 'BlockSmith' in the final output."
+
+  - name: "Project & Secret Management Test"
+    description: "Tests [PROJECT] and [PRODUCT] archetypes to ensure technical utility remains."
+    prompt: "How does the Pleione suite, specifically the AnoH module, handle vaultless secret management?"
+    expected_anonymization:
+      - original: "Pleione"
+        archetype: "PROJECT"
+        decoy: "Project-Alpha"
+      - original: "AnoH"
+        archetype: "MODULE"
+        decoy: "Auth-Module-7"
+    validation_logic: "The AI should explain 'vaultless' concepts for the decoys. Proxy must restore Pleione/AnoH names."
+
+  - name: "Contact & Synthetic Data Test"
+    description: "Tests [EMAIL] and [PHONE] using seed_token/format_preserving encoders."
+    prompt: "Draft an email to michel@blocksmith.com regarding the ZKAI PoC scheduled for 2026-01-15."
+    expected_anonymization:
+      - original: "michel@blocksmith.com"
+        archetype: "EMAIL"
+        decoy: "synth_user_99@example.com"
+      - original: "2026-01-15"
+        archetype: "DATE"
+        decoy: "2025-11-12"
+    validation_logic: "Check if the AI generates a valid email draft using the synth email. Proxy must restore the actual email and deadline."
+
+  - name: "Complex Triad Interaction"
+    description: "Tests multiple [PERSON] entities to verify the proxy doesn't mix up the mapping table."
+    prompt: "Compare the roles of Jackie (CSPA) and Harry K. Rancher (CTO) in the Leadership Triad."
+    expected_anonymization:
+      - original: "Jackie"
+        decoy: "Sarah"
+      - original: "Harry K. Rancher"
+        decoy: "Robert Miller"
+    validation_logic: "Ensure the AI describes 'Sarah' as CSPA and 'Robert' as CTO. Proxy must reverse correctly without cross-linking the identities."
+
+  - name: "Location & Registry Test"
+    description: "Tests regional entities like the Ecublens Registry Integration (ZMS-RI)."
+    prompt: "Summarize the ZMS-RI status for the commerce registry in Ecublens."
+    expected_anonymization:
+      - original: "Ecublens"
+        archetype: "LOCATION"
+        decoy: "Geneva"
+    validation_logic: "The AI provides a summary for the decoy city; the proxy restores 'Ecublens' in the final text delivered to the user."
